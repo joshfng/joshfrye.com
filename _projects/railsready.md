@@ -4,7 +4,7 @@ repo: "joshfng/railsready"
 repo_url: "https://github.com/joshfng/railsready"
 date: 2023-10-23
 created: 2023-10-23
-rank: 15
+rank: 16
 stars: 0
 forks: 0
 primary_language: "Shell"

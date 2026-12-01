@@ -3,9 +3,9 @@ title: "adsb"
 repo: "joshfng/adsb"
 repo_url: "https://github.com/joshfng/adsb"
 description: "ADS-B flight tracker written in Ruby"
-date: 2026-08-26
+date: 2026-11-25
 created: 2025-12-17
-rank: 1
+rank: 2
 stars: 2
 forks: 0
 primary_language: "Ruby"

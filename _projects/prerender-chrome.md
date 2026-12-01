@@ -5,7 +5,7 @@ repo_url: "https://github.com/joshfng/prerender_chrome"
 description: "Render JS server side in headless Chrome"
 date: 2024-10-10
 created: 2024-10-10
-rank: 12
+rank: 13
 stars: 0
 forks: 0
 languages: []

@@ -7,7 +7,7 @@ description: "Ruby MCP server for AI-driven browser automation with stealth mode
 date: 2026-08-24
 created: 2026-01-03
 rank: 0
-stars: 6
+stars: 7
 forks: 1
 primary_language: "Ruby"
 languages: ["Ruby", "JavaScript"]

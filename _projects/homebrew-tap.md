@@ -5,7 +5,7 @@ repo_url: "https://github.com/joshfng/homebrew-tap"
 description: "My custom Homebrew tap"
 date: 2026-05-02
 created: 2026-04-19
-rank: 10
+rank: 11
 stars: 0
 forks: 0
 primary_language: "Ruby"
