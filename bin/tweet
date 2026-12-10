@@ -137,9 +137,29 @@ if [ -n "$VIDEO_PATH" ]; then
   fi
 fi
 
+[ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ] || DEST_IMAGE=""
+
+# Social previews want ~1.91:1, so og:image gets a 1200x630 card rather than
+# the raw image (portrait shots otherwise get cropped to a sliver).
+DEST_CARD=""
+if [ -n "$DEST_IMAGE" ]; then
+  echo "Generating social card..."
+  DEST_CARD=$(bin/card "$DEST_IMAGE") || DEST_CARD=""
+fi
+
+# video tweets: video + poster; image tweets: photo. `image` is the og:image.
 FRONT_MATTER=""
-[ -n "$DEST_VIDEO" ] && FRONT_MATTER+="video: /${DEST_VIDEO}"$'\n'
-[ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ] && FRONT_MATTER+="image: /${DEST_IMAGE}"$'\n'
+if [ -n "$DEST_VIDEO" ]; then
+  FRONT_MATTER+="video: /${DEST_VIDEO}"$'\n'
+  [ -n "$DEST_IMAGE" ] && FRONT_MATTER+="poster: /${DEST_IMAGE}"$'\n'
+elif [ -n "$DEST_IMAGE" ]; then
+  FRONT_MATTER+="photo: /${DEST_IMAGE}"$'\n'
+fi
+if [ -n "$DEST_CARD" ]; then
+  FRONT_MATTER+="image: /${DEST_CARD}"$'\n'
+elif [ -n "$DEST_IMAGE" ]; then
+  FRONT_MATTER+="image: /${DEST_IMAGE}"$'\n'
+fi
 
 BODY="$TWEET_TEXT"
 if [ -n "$FRONT_MATTER" ]; then
@@ -159,7 +179,8 @@ fi
 
 COMMIT_PATHS=("$FILENAME")
 [ -n "$DEST_VIDEO" ] && COMMIT_PATHS+=("$DEST_VIDEO")
-[ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ] && COMMIT_PATHS+=("$DEST_IMAGE")
+[ -n "$DEST_IMAGE" ] && COMMIT_PATHS+=("$DEST_IMAGE")
+[ -n "$DEST_CARD" ] && COMMIT_PATHS+=("$DEST_CARD")
 
 # Commit only this tweet's files, never whatever else happens to be staged.
 git add -- "${COMMIT_PATHS[@]}"

@@ -1,17 +1,26 @@
 {% comment %}
-Renders a tweet's attached media. A video wins (using `image` as its poster);
-otherwise `image` is shown on its own. Pass the tweet:
+Renders a tweet's attached media. Pass the tweet:
   {% include tweet_media.html tweet=tweet %}
+
+Front matter:
+  video:  video to play
+  poster: video poster (falls back to `image` for older tweets)
+  photo:  image to show when there is no video
+  image:  social card (og:image) - only displayed by older image tweets
 {% endcomment %}
 {% if include.tweet.video %}
+{% assign poster = include.tweet.poster | default: include.tweet.image %}
 <div style="margin-top: var(--spacing-sm);">
-  <video controls playsinline preload="metadata" width="100%" style="border-radius: 4px;"{% if include.tweet.image %} poster="{{ include.tweet.image | relative_url }}"{% endif %}>
+  <video controls playsinline preload="metadata" width="100%" style="border-radius: 4px;"{% if poster %} poster="{{ poster | relative_url }}"{% endif %}>
     <source src="{{ include.tweet.video | relative_url }}" type="video/mp4">
     Your browser does not support the video tag.
   </video>
 </div>
-{% elsif include.tweet.image %}
+{% else %}
+{% assign photo = include.tweet.photo | default: include.tweet.image %}
+{% if photo %}
 <div style="margin-top: var(--spacing-sm);">
-  <img src="{{ include.tweet.image | relative_url }}" alt="{{ include.tweet.image_alt | default: include.tweet.title | escape }}" loading="lazy" style="width: 100%; height: auto; border-radius: 4px;">
+  <img src="{{ photo | relative_url }}" alt="{{ include.tweet.image_alt | default: include.tweet.title | escape }}" loading="lazy" style="width: 100%; height: auto; border-radius: 4px;">
 </div>
+{% endif %}
 {% endif %}
