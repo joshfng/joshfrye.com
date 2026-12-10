@@ -7,4 +7,4 @@ image: /assets/images/tweets/posters/2026-12-10-some-qol-updates-collapsible-sec
 
 Some QoL updates: collapsible sections and animated visuals
 
-{% include tweet_video.html tweet=page %}
+{% include tweet_media.html tweet=page %}

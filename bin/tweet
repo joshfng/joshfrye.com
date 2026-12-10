@@ -2,101 +2,168 @@
 
 set -euo pipefail
 
-if [ $# -lt 1 ] || [ -z "$1" ]; then
-  echo "Usage: bin/tweet \"<tweet text>\" [--video <path>]"
-  exit 1
-fi
+usage() {
+  echo "Usage: bin/tweet [\"<tweet text>\"] [--video <path>] [--image <path>]"
+  echo
+  echo "  --video <path>  Attach a video (compressed with ffmpeg; poster auto-generated)"
+  echo "  --image <path>  Attach an image (resized + metadata stripped with ImageMagick)."
+  echo "                  With --video, the image is used as the poster instead."
+  echo
+  echo "Text is optional when media is attached; the title then comes from the file name."
+}
 
-TWEET_TEXT="$1"
-shift
-
+TWEET_TEXT=""
 VIDEO_PATH=""
+IMAGE_PATH=""
 while [[ $# -gt 0 ]]; do
   case $1 in
+    -h | --help)
+      usage
+      exit 0
+      ;;
     --video)
-      VIDEO_PATH="$2"
+      VIDEO_PATH="${2:?--video requires a path}"
       shift 2
       ;;
-    *)
-      echo "Unknown argument: $1"
+    --image)
+      IMAGE_PATH="${2:?--image requires a path}"
+      shift 2
+      ;;
+    -*)
+      echo "Unknown option: $1"
+      usage
       exit 1
+      ;;
+    *)
+      if [ -n "$TWEET_TEXT" ]; then
+        echo "Unexpected argument: $1 (quote the tweet text)"
+        usage
+        exit 1
+      fi
+      TWEET_TEXT="$1"
+      shift
       ;;
   esac
 done
+
+if [ -z "$TWEET_TEXT" ] && [ -z "$VIDEO_PATH" ] && [ -z "$IMAGE_PATH" ]; then
+  usage
+  exit 1
+fi
+
+# Resolve media paths before changing directory so relative paths still work.
+if [ -n "$VIDEO_PATH" ]; then
+  [ -f "$VIDEO_PATH" ] || { echo "Error: Video file not found: $VIDEO_PATH"; exit 1; }
+  VIDEO_PATH=$(realpath "$VIDEO_PATH")
+fi
+if [ -n "$IMAGE_PATH" ]; then
+  [ -f "$IMAGE_PATH" ] || { echo "Error: Image file not found: $IMAGE_PATH"; exit 1; }
+  IMAGE_PATH=$(realpath "$IMAGE_PATH")
+fi
 
 # Navigate to project root
 cd "$(dirname "$0")/.."
 
 DATE=$(date +%Y-%m-%d)
 
-# Generate URL-friendly slug from tweet text (up to ~8 words)
-SLUG=$(echo "$TWEET_TEXT" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9]/-/g' -e 's/-\+/-/g' -e 's/^-//' -e 's/-$//' | cut -d'-' -f1-8)
+# Media-only tweets take their title from the media file name:
+#   turbo-encabulator.jpeg -> "Turbo encabulator"
+TITLE="$TWEET_TEXT"
+if [ -z "$TITLE" ]; then
+  MEDIA_NAME=$(basename "${IMAGE_PATH:-$VIDEO_PATH}")
+  MEDIA_NAME="${MEDIA_NAME%.*}"
+  MEDIA_NAME=$(echo "$MEDIA_NAME" | sed -e 's/[-_]\+/ /g' -e 's/^ *//' -e 's/ *$//')
+  TITLE="$(echo "${MEDIA_NAME:0:1}" | tr '[:lower:]' '[:upper:]')${MEDIA_NAME:1}"
+  [ -n "$TITLE" ] || TITLE="Untitled"
+fi
+
+# Generate URL-friendly slug from the title (up to ~8 words)
+SLUG=$(echo "$TITLE" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9]/-/g' -e 's/-\+/-/g' -e 's/^-//' -e 's/-$//' | cut -d'-' -f1-8)
+[ -n "$SLUG" ] || SLUG=$(date +%H%M%S)
 
 FILENAME="_tweets/${DATE}-${SLUG}.md"
+if [ -e "$FILENAME" ]; then
+  echo "Error: $FILENAME already exists"
+  exit 1
+fi
 
 # Ensure double quotes inside title are escaped for YAML
-TITLE_ESCAPED=$(echo "$TWEET_TEXT" | sed 's/"/\\"/g')
+TITLE_ESCAPED=$(echo "$TITLE" | sed 's/"/\\"/g')
 
-VIDEO_TAG=""
 DEST_VIDEO=""
 DEST_IMAGE=""
-FRONT_MATTER_VIDEO=""
-if [ -n "$VIDEO_PATH" ]; then
-  if [ ! -f "$VIDEO_PATH" ]; then
-    echo "Error: Video file not found: $VIDEO_PATH"
-    exit 1
+
+if [ -n "$IMAGE_PATH" ]; then
+  mkdir -p assets/images/tweets
+
+  EXT=$(echo "${IMAGE_PATH##*.}" | tr '[:upper:]' '[:lower:]')
+  case "$EXT" in
+    jpeg) EXT="jpg" ;;
+    heic | heif | tif | tiff | bmp) EXT="jpg" ;;
+  esac
+  DEST_IMAGE="assets/images/tweets/${DATE}-${SLUG}.${EXT}"
+
+  if command -v magick >/dev/null 2>&1; then
+    echo "Resizing image and stripping metadata..."
+    if [ "$EXT" = "gif" ]; then
+      magick "$IMAGE_PATH" -coalesce -strip -resize '1600x1600>' -layers Optimize "$DEST_IMAGE"
+    else
+      magick "$IMAGE_PATH" -auto-orient -strip -resize '1600x1600>' -quality 85 "$DEST_IMAGE"
+    fi
+  else
+    echo "Warning: ImageMagick not found, copying image as-is (EXIF metadata NOT stripped)."
+    DEST_IMAGE="assets/images/tweets/${DATE}-${SLUG}.${IMAGE_PATH##*.}"
+    cp "$IMAGE_PATH" "$DEST_IMAGE"
   fi
-  
+fi
+
+if [ -n "$VIDEO_PATH" ]; then
   mkdir -p assets/videos
-  
+
   if command -v ffmpeg >/dev/null 2>&1; then
     echo "Compressing and formatting video for web..."
     DEST_VIDEO="assets/videos/${DATE}-${SLUG}.mp4"
     ffmpeg -y -i "$VIDEO_PATH" -vcodec libx264 -crf 23 -preset medium -c:a aac -b:a 128k "$DEST_VIDEO" >/dev/null 2>&1
 
-    echo "Generating poster image..."
-    DEST_IMAGE=$(bin/poster "$DEST_VIDEO") || DEST_IMAGE=""
-
-    if [ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ]; then
-      FRONT_MATTER_VIDEO="video: /${DEST_VIDEO}
-image: /${DEST_IMAGE}"
-    else
-      FRONT_MATTER_VIDEO="video: /${DEST_VIDEO}"
+    if [ -z "$DEST_IMAGE" ]; then
+      echo "Generating poster image..."
+      DEST_IMAGE=$(bin/poster "$DEST_VIDEO") || DEST_IMAGE=""
     fi
-    VIDEO_TAG="
-
-{% include tweet_video.html tweet=page %}"
   else
     echo "Warning: ffmpeg not found, copying video as-is."
     VIDEO_BASENAME=$(basename "$VIDEO_PATH")
     DEST_VIDEO="assets/videos/${DATE}-${SLUG}-${VIDEO_BASENAME}"
     cp "$VIDEO_PATH" "$DEST_VIDEO"
-    FRONT_MATTER_VIDEO="video: /${DEST_VIDEO}"
-    VIDEO_TAG="
-
-{% include tweet_video.html tweet=page %}"
   fi
 fi
 
-cat <<EOF > "$FILENAME"
----
-title: "${TITLE_ESCAPED}"
-date: ${DATE}
-${FRONT_MATTER_VIDEO}
----
+FRONT_MATTER=""
+[ -n "$DEST_VIDEO" ] && FRONT_MATTER+="video: /${DEST_VIDEO}"$'\n'
+[ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ] && FRONT_MATTER+="image: /${DEST_IMAGE}"$'\n'
 
-${TWEET_TEXT}${VIDEO_TAG}
-EOF
-
-git add "$FILENAME"
-if [ -n "$DEST_VIDEO" ]; then
-  git add "$DEST_VIDEO"
-fi
-if [ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ]; then
-  git add "$DEST_IMAGE"
+BODY="$TWEET_TEXT"
+if [ -n "$FRONT_MATTER" ]; then
+  [ -n "$BODY" ] && BODY+=$'\n\n'
+  BODY+='{% include tweet_media.html tweet=page %}'
 fi
 
-git commit -m "Tweet: ${TWEET_TEXT}"
+{
+  echo "---"
+  echo "title: \"${TITLE_ESCAPED}\""
+  echo "date: ${DATE}"
+  printf '%s' "$FRONT_MATTER"
+  echo "---"
+  echo
+  echo "$BODY"
+} > "$FILENAME"
+
+COMMIT_PATHS=("$FILENAME")
+[ -n "$DEST_VIDEO" ] && COMMIT_PATHS+=("$DEST_VIDEO")
+[ -n "$DEST_IMAGE" ] && [ -f "$DEST_IMAGE" ] && COMMIT_PATHS+=("$DEST_IMAGE")
+
+# Commit only this tweet's files, never whatever else happens to be staged.
+git add -- "${COMMIT_PATHS[@]}"
+git commit -m "Tweet: ${TITLE}" -- "${COMMIT_PATHS[@]}"
 
 echo "==> Tweet committed: ${FILENAME}"
 echo "Run 'git push' when ready to deploy."

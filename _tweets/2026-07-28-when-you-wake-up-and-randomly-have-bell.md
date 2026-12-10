@@ -7,4 +7,4 @@ image: /assets/images/tweets/posters/2026-07-28-when-you-wake-up-and-randomly-ha
 
 When you wake up and randomly have Bell's palsy
 
-{% include tweet_video.html tweet=page %}
+{% include tweet_media.html tweet=page %}

@@ -15,7 +15,7 @@ permalink: /tweets/
       <article class="post-item">
         <span class="post-date">{{ tweet.date | date: "%B %d, %Y" }}</span>
         <h3><a href="{{ tweet.url | relative_url }}">{{ tweet.title }}</a></h3>
-        {% include tweet_video.html tweet=tweet %}
+        {% include tweet_media.html tweet=tweet %}
       </article>
     {% endfor %}
   </div>
