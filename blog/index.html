@@ -1,0 +1,26 @@
+---
+layout: base
+title: Blog
+---
+
+<div class="container">
+  <header class="page-head">
+    <div class="prompt">$ ls ~/blog</div>
+    <h1>Blog</h1>
+    <p>Thoughts on software, systems, and hardware.</p>
+  </header>
+
+  <div class="filter-bar" data-filter-group="categories" data-filter-target="#post-list">
+    <button class="filter-btn active" data-filter="all">all</button>
+    {% assign categories = site.posts | map: 'categories' | flatten | uniq | sort %}
+    {% for category in categories %}
+      <button class="filter-btn" data-filter="{{ category }}">{{ category | replace: '-', ' ' }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="rows" id="post-list">
+    {% for post in site.posts %}
+      {% include post_row.html post=post excerpt=true %}
+    {% endfor %}
+  </div>
+</div>

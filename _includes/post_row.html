@@ -1,0 +1,21 @@
+{% comment %}
+One row in a list of posts or TILs.
+  {% include post_row.html post=post excerpt=true %}
+{% endcomment %}
+{% assign row = include.post %}
+<article class="row" data-categories="{{ row.categories | join: ' ' }}"{% if row.lang %} data-lang="{{ row.lang }}"{% endif %}>
+  <time class="row-date" datetime="{{ row.date | date_to_xmlschema }}">{{ row.date | date: "%Y-%m-%d" }}</time>
+  <div class="row-body">
+    <h3 class="row-title"><a href="{{ row.url | relative_url }}">{{ row.title }}</a></h3>
+    {% if include.excerpt %}
+      <p class="row-excerpt">{{ row.excerpt | strip_html | truncatewords: 30 }}</p>
+    {% endif %}
+    {% if row.categories.size > 0 %}
+      <div class="chips">
+        {% for category in row.categories %}
+          <a class="chip" href="{{ '/categories/' | relative_url }}{{ category | slugify }}/">{{ category }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</article>

@@ -1,0 +1,26 @@
+{% comment %}
+Renders a tweet's attached media. Pass the tweet:
+  {% include tweet_media.html tweet=page %}
+
+Front matter:
+  video:     video to play
+  poster:    video poster (falls back to `image` for older tweets)
+  photo:     image to show when there is no video
+  image:     social card (og:image) - only displayed by older image tweets
+  image_alt: alt text (falls back to the title)
+{% endcomment %}
+{% if include.tweet.video %}
+{% assign poster = include.tweet.poster | default: include.tweet.image %}
+<div class="tweet-media">
+  <video controls playsinline preload="metadata"{% if poster %} poster="{{ poster | relative_url }}"{% endif %}>
+    <source src="{{ include.tweet.video | relative_url }}" type="video/mp4">
+  </video>
+</div>
+{% else %}
+{% assign photo = include.tweet.photo | default: include.tweet.image %}
+{% if photo %}
+<div class="tweet-media">
+  <img src="{{ photo | relative_url }}" alt="{{ include.tweet.image_alt | default: include.tweet.title | escape }}" loading="lazy">
+</div>
+{% endif %}
+{% endif %}

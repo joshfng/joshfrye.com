@@ -1,0 +1,26 @@
+---
+layout: base
+---
+{% comment %}
+A tweet has no headline: its text is the content. The title only feeds
+<title>, the feed and alt text, so it is never shown here.
+{% endcomment %}
+{% if page.video or page.photo or page.image %}{% assign has_media = true %}{% else %}{% assign has_media = false %}{% endif %}
+<div class="container container--narrow tweet-single">
+  <h1 class="visually-hidden">Tweet from {{ page.date | date: "%B %-d, %Y" }}</h1>
+  <article class="tweet-card{% unless has_media %} tweet-card--text{% endunless %}">
+    <div class="tweet-body">
+      {{ content }}
+    </div>
+    <footer class="tweet-meta">
+      {{ site.author }} · <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%b %-d, %Y" }}</time>
+      · <button type="button" class="link-button" data-copy="{{ page.url | absolute_url }}">copy link</button>
+    </footer>
+  </article>
+
+  <nav class="pager pager--plain" aria-label="More tweets">
+    {% if page.previous %}<a href="{{ page.previous.url | relative_url }}">← older</a>{% else %}<span></span>{% endif %}
+    <a href="{{ '/tweets/' | relative_url }}">all tweets</a>
+    {% if page.next %}<a href="{{ page.next.url | relative_url }}">newer →</a>{% else %}<span></span>{% endif %}
+  </nav>
+</div>

@@ -1,0 +1,57 @@
+---
+layout: base
+---
+{% assign words = content | strip_html | number_of_words %}
+{% assign minutes = words | divided_by: 200 | at_least: 1 %}
+<div class="post-layout">
+  <aside class="post-aside">
+    <div class="post-facts">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time>
+      {% if page.categories.size > 0 %}
+        <span>
+          {% for category in page.categories %}
+            <a href="{{ '/categories/' | relative_url }}{{ category | slugify }}/">{{ category }}</a>{% unless forloop.last %} · {% endunless %}
+          {% endfor %}
+        </span>
+      {% endif %}
+      <span>{{ minutes }} min read</span>
+    </div>
+    <nav class="toc" aria-label="On this page" data-toc hidden></nav>
+  </aside>
+
+  <article class="post">
+    <header class="post-header">
+      <h1 class="post-title">{{ page.title }}</h1>
+      {% if page.description %}<p class="post-dek">{{ page.description }}</p>{% endif %}
+    </header>
+
+    <div class="post-content">
+      {{ content }}
+    </div>
+
+    {% if page.tags.size > 0 %}
+      <div class="chips post-tags">
+        {% for tag in page.tags %}
+          <a href="{{ '/tags/' | relative_url }}{{ tag | slugify }}/" class="chip">#{{ tag }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if page.previous or page.next %}
+      <nav class="pager" aria-label="More posts">
+        {% if page.previous %}
+          <a href="{{ page.previous.url | relative_url }}" class="pager-card">
+            <span class="pager-label">← previous</span>
+            <span class="pager-title">{{ page.previous.title }}</span>
+          </a>
+        {% else %}<span></span>{% endif %}
+        {% if page.next %}
+          <a href="{{ page.next.url | relative_url }}" class="pager-card pager-card--next">
+            <span class="pager-label">next →</span>
+            <span class="pager-title">{{ page.next.title }}</span>
+          </a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </article>
+</div>

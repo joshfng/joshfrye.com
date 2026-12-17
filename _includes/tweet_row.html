@@ -1,0 +1,25 @@
+{% comment %}
+One tweet in a timeline.
+  {% include tweet_row.html tweet=tweet %}             full tweet, media inline
+  {% include tweet_row.html tweet=tweet compact=true %} text plus a thumbnail
+{% endcomment %}
+{% assign t = include.tweet %}
+{% assign t_text = t.content | strip_html | strip %}
+{% assign t_thumb = t.poster | default: t.photo | default: t.image %}
+{% if t.video %}{% assign t_kind = 'video' %}{% elsif t_thumb %}{% assign t_kind = 'photo' %}{% else %}{% assign t_kind = 'text' %}{% endif %}
+<article class="row tweet-row" data-kind="{% if t_kind == 'text' %}text{% else %}media{% endif %}">
+  <a class="row-date" href="{{ t.url | relative_url }}" aria-label="Permalink"><time datetime="{{ t.date | date_to_xmlschema }}">{{ t.date | date: "%m-%d" }}<br>{{ t.date | date: "%Y" }}</time></a>
+  {% if include.compact %}
+    <div class="tweet-compact">
+      {% if t_thumb %}
+        <a href="{{ t.url | relative_url }}" class="tweet-thumb"><img src="{{ t_thumb | relative_url }}" alt="{{ t.image_alt | default: t.title | escape }}" loading="lazy"></a>
+      {% endif %}
+      <p>
+        {% if t_text != "" %}<a href="{{ t.url | relative_url }}">{{ t_text }}</a>{% endif %}
+        {% if t_kind != 'text' %}<span class="kind">[{{ t_kind }}]</span>{% endif %}
+      </p>
+    </div>
+  {% else %}
+    <div class="tweet-body{% if t_kind == 'text' %} tweet-body--text{% endif %}">{{ t.content }}</div>
+  {% endif %}
+</article>

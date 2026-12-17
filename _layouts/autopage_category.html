@@ -1,0 +1,33 @@
+---
+layout: base
+---
+
+<div class="container">
+  <header class="page-head">
+    <div class="prompt">$ ls ~/blog | grep {{ page.autopages.display_name }}</div>
+    <h1>{{ page.autopages.display_name }}</h1>
+    <p>Posts filed under "{{ page.autopages.display_name }}".</p>
+  </header>
+
+  <div class="rows">
+    {% if paginator.posts.size > 0 %}
+      {% for post in paginator.posts %}
+        {% include post_row.html post=post excerpt=true %}
+      {% endfor %}
+    {% else %}
+      <p>No posts found in this category.</p>
+    {% endif %}
+  </div>
+
+  {% if paginator.total_pages > 1 %}
+  <nav class="pager pager--plain" aria-label="Pages">
+    {% if paginator.previous_page %}
+      <a href="{{ paginator.previous_page_path | relative_url }}">← Newer</a>
+    {% endif %}
+    <span>Page {{ paginator.page }} of {{ paginator.total_pages }}</span>
+    {% if paginator.next_page %}
+      <a href="{{ paginator.next_page_path | relative_url }}">Older →</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>

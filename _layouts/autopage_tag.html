@@ -1,0 +1,60 @@
+---
+layout: base
+pagination:
+  enabled: false
+---
+
+{% assign tag = page.autopage.display_name | default: page.pagination.tag %}
+{% assign tag_key = tag | downcase %}
+
+{% assign tagged_posts = site.posts | where_exp: "doc", "doc.tags contains tag_key" %}
+{% assign tils = site.til | sort: "date" | reverse %}
+{% assign tagged_tils = tils | where_exp: "doc", "doc.tags contains tag_key" %}
+{% assign tweets = site.tweets | sort: "date" | reverse %}
+{% assign tagged_tweets = tweets | where_exp: "doc", "doc.tags contains tag_key" %}
+{% assign tagged_total = tagged_posts.size | plus: tagged_tils.size | plus: tagged_tweets.size %}
+
+<div class="container">
+  <header class="page-head">
+    <div class="prompt">$ grep -r "#{{ tag }}"</div>
+    <h1>#{{ tag }}</h1>
+    <p>Everything tagged with "#{{ tag }}".</p>
+  </header>
+
+  {% if tagged_posts.size > 0 %}
+  <section class="archive-section">
+    <h2>Posts <span class="badge badge-post">{{ tagged_posts.size }}</span></h2>
+    <div class="rows">
+      {% for post in tagged_posts %}
+        {% include post_row.html post=post excerpt=true %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tagged_tils.size > 0 %}
+  <section class="archive-section">
+    <h2>TIL <span class="badge badge-til">{{ tagged_tils.size }}</span></h2>
+    <div class="rows">
+      {% for til in tagged_tils %}
+        {% include post_row.html post=til %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tagged_tweets.size > 0 %}
+  <section class="archive-section">
+    <h2>Tweets <span class="badge badge-tweet">{{ tagged_tweets.size }}</span></h2>
+    <div class="rows">
+      {% for tweet in tagged_tweets %}
+        {% include tweet_row.html tweet=tweet compact=true %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if tagged_total == 0 %}
+    <p>Nothing tagged with "#{{ tag }}" yet.</p>
+  {% endif %}
+</div>

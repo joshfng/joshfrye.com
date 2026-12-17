@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+#
+# Generate a 1200x630 social card (og:image) from an image: the image is
+# fitted inside the card over a blurred, darkened, cover-cropped copy of
+# itself, so nothing gets cropped regardless of aspect ratio.
+#
+# Usage: bin/card <image-path> [output-path]
+#
+# Cards live in assets/images/tweets/cards/ and are named after their source:
+#   assets/images/tweets/2026-12-10-foo.png -> assets/images/tweets/cards/2026-12-10-foo.jpg
+#
+# Prints the card path (relative to the project root) on success.
+
+set -euo pipefail
+
+if [ $# -lt 1 ] || [ -z "$1" ]; then
+  echo "Usage: bin/card <image-path> [output-path]" >&2
+  exit 1
+fi
+
+IMAGE_PATH="$1"
+OUTPUT_PATH="${2:-}"
+
+cd "$(dirname "$0")/.."
+
+if [ ! -f "$IMAGE_PATH" ]; then
+  echo "Error: image file not found: $IMAGE_PATH" >&2
+  exit 1
+fi
+
+if ! command -v magick >/dev/null 2>&1; then
+  echo "Error: ImageMagick not found, cannot generate card." >&2
+  exit 1
+fi
+
+if [ -z "$OUTPUT_PATH" ]; then
+  BASENAME=$(basename "$IMAGE_PATH")
+  OUTPUT_PATH="assets/images/tweets/cards/${BASENAME%.*}.jpg"
+fi
+
+mkdir -p "$(dirname "$OUTPUT_PATH")"
+
+W=1200
+H=630
+
+# [0] takes the first frame, so animated GIFs work too.
+magick "${IMAGE_PATH}[0]" -auto-orient -strip \
+  \( -clone 0 -resize "${W}x${H}^" -gravity center -extent "${W}x${H}" -blur 0x40 -fill black -colorize 35% \) \
+  \( -clone 0 -resize "${W}x${H}" \) \
+  -delete 0 -gravity center -compose over -composite \
+  -background black -flatten -quality 85 "$OUTPUT_PATH"
+
+if [ ! -s "$OUTPUT_PATH" ]; then
+  echo "Error: failed to generate card for $IMAGE_PATH" >&2
+  exit 1
+fi
+
+echo "$OUTPUT_PATH"

@@ -1,0 +1,13 @@
+{% assign nav_section = page.url | remove_first: '/' | split: '/' | first %}
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="{{ '/' | relative_url }}" class="nav-brand"><span class="dim">~/</span>{{ site.title }}{% if nav_section and nav_section != 'index.html' %}<span class="dim">/{{ nav_section }}</span>{% endif %}</a>
+    <div class="nav-links">
+      <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} class="active" aria-current="page"{% endif %}>home</a>
+      <a href="{{ '/blog/' | relative_url }}"{% if nav_section == 'blog' %} class="active" aria-current="page"{% endif %}>blog</a>
+      <a href="{{ '/tweets/' | relative_url }}"{% if nav_section == 'tweets' %} class="active" aria-current="page"{% endif %}>tweets</a>
+      <a href="{{ '/about/' | relative_url }}"{% if nav_section == 'about' %} class="active" aria-current="page"{% endif %}>about</a>
+      {% include theme_toggle.html %}
+    </div>
+  </div>
+</nav>

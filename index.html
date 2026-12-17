@@ -1,0 +1,54 @@
+---
+layout: base
+title: Home
+---
+
+<div class="container">
+  <section class="hero">
+    <div class="prompt">$ whoami</div>
+    <h1>{{ site.author }}</h1>
+    <p>{{ site.description }}</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>## writing</h2>
+      <a href="{{ '/blog/' | relative_url }}">ls blog/ →</a>
+    </div>
+    <div class="rows">
+      {% for post in site.posts limit:3 %}
+        {% include post_row.html post=post excerpt=true %}
+      {% endfor %}
+    </div>
+  </section>
+
+  {% assign tils = site.til | sort: 'date' | reverse %}
+  {% if tils.size > 0 %}
+  <section class="section">
+    <div class="section-head">
+      <h2>## til</h2>
+      <a href="{{ '/til/' | relative_url }}">ls til/ →</a>
+    </div>
+    <div class="rows">
+      {% for til in tils limit:3 %}
+        {% include post_row.html post=til %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% assign tweets = site.tweets | sort: 'date' | reverse %}
+  {% if tweets.size > 0 %}
+  <section class="section">
+    <div class="section-head">
+      <h2>## tweets <span class="dim">— that I'd send if I had a Twitter account</span></h2>
+      <a href="{{ '/tweets/' | relative_url }}">tail -f →</a>
+    </div>
+    <div class="rows">
+      {% for tweet in tweets limit:4 %}
+        {% include tweet_row.html tweet=tweet compact=true %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>

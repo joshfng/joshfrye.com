@@ -1,0 +1,27 @@
+---
+layout: base
+title: TIL
+---
+
+<div class="container">
+  <header class="page-head">
+    <div class="prompt">$ ls ~/til</div>
+    <h1>Today I Learned</h1>
+    <p>Bite-sized knowledge bits and quick fixes.</p>
+  </header>
+
+  <div class="filter-bar" data-filter-group="lang" data-filter-target="#til-list">
+    <button class="filter-btn active" data-filter="all">all</button>
+    {% assign langs = site.til | map: 'lang' | compact | uniq | sort %}
+    {% for lang in langs %}
+      <button class="filter-btn" data-filter="{{ lang }}">{{ lang }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="rows" id="til-list">
+    {% assign tils = site.til | sort: 'date' | reverse %}
+    {% for til in tils %}
+      {% include post_row.html post=til %}
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,25 @@
+---
+layout: base
+title: Tweets
+permalink: /tweets/
+---
+
+<div class="container container--narrow">
+  <header class="page-head">
+    <div class="prompt">$ tail -f tweets.log</div>
+    <h1>Tweets I'd send if I had a Twitter account</h1>
+  </header>
+
+  <div class="filter-bar" data-filter-group="kind" data-filter-target="#tweet-list">
+    <button class="filter-btn active" data-filter="all">all</button>
+    <button class="filter-btn" data-filter="text">text</button>
+    <button class="filter-btn" data-filter="media">media</button>
+  </div>
+
+  <div class="rows timeline" id="tweet-list">
+    {% assign tweets = site.tweets | sort: 'date' | reverse %}
+    {% for tweet in tweets %}
+      {% include tweet_row.html tweet=tweet %}
+    {% endfor %}
+  </div>
+</div>
